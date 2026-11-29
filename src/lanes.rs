@@ -41,15 +41,6 @@ pub fn default_for(lane: &str) -> &'static str {
     }
 }
 
-/// A colorscheme that is not offered with a transparent background.
-///
-/// A taste, not a rule: nvim will load One Dark transparent if the file says
-/// so. Over the terminal's own background it reads badly, which was tried and
-/// rejected, so the picker does not put it there.
-pub fn opaque_only(scheme: &str) -> bool {
-    scheme == "onedark"
-}
-
 pub fn state_path() -> std::path::PathBuf {
     conf::path()
 }
