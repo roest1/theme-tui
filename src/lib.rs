@@ -1,4 +1,5 @@
-//! `theme` — pick the font and the colors for each of wezterm's lanes.
+//! `theme` — pick the colors and the font for each of wezterm's lanes, and the
+//! icon set.
 //!
 //! A LIBRARY as well as a binary, and the library half is the point. `tui-core`
 //! takes a `Box<dyn Screen>` from anywhere, so a screen is reusable across

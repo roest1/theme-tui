@@ -26,14 +26,15 @@ fn main() -> std::io::Result<()> {
         }
         Some("reset") => {
             conf::reset();
-            println!("Fonts and colors reset to the defaults wezterm.lua and nvim ship");
+            println!("Themes, fonts and icons reset to the defaults wezterm.lua and nvim ship");
         }
         Some("-h" | "--help") => {
-            println!("theme          pick the font and the colors for each of wezterm's lanes");
+            println!("theme          pick the colors and the font for each of wezterm's lanes,");
+            println!("               and the icon set files are drawn with");
             println!("theme show     what is set now, and whether wezterm honors it");
             println!("theme reset    back to the defaults wezterm.lua and nvim ship");
             println!();
-            println!("Fonts and colors are two tabs: k off the top row reaches them.");
+            println!("Themes, Fonts and Icons are tabs: k off the top row reaches them.");
             println!("Browsing Google's fonts is inside the picker: open a lane,");
             println!("then the last row under it. The screen explains its own keys.");
             println!();
