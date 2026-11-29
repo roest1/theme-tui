@@ -41,7 +41,15 @@ fn main() -> std::io::Result<()> {
             println!("in the picker: j/k move · h/l close/open · gg/G ends");
             println!("               ctrl-d/u page · enter set · q quit");
         }
-        _ => {
+        // Anything else is refused. It used to open the picker, so `theme fonts`
+        // looked like a way to reach the Fonts tab and landed on the first one:
+        // a mistyped command that is accepted teaches the wrong command.
+        Some(other) => {
+            eprintln!("theme: no such command: {other}");
+            eprintln!("theme takes show, reset or --help, and opens the picker with none of them");
+            std::process::exit(2);
+        }
+        None => {
             app::run(Box::new(theme::screen()))?;
         }
     }

@@ -212,6 +212,12 @@ under an opened lane rather than a subcommand or a keybinding. A key you have
 to be told about is a key nobody finds, and a subcommand is worse: it needs a
 man page to discover something that could have been a row.
 
+**No argument names a tab, and an argument that is not a command is refused**
+(exit 2, `tests/cli.rs`). `theme fonts` was asked for and turned down on
+2026-11-28: the tabs are one `k` away, and a second way to reach them is a
+second thing to document and keep working. Until then any unknown argument
+opened the picker, so `theme fonts` looked understood and landed on Themes.
+
 `app` keeps a screen STACK for this. `Flow::Push` opens one on top, `q` pops
 below the root and quits at it, and each frame carries its own cursor, scroll
 offset and reticle — so coming back lands on the row you left. That is the same
