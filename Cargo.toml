@@ -1,6 +1,6 @@
 [package]
 name = "theme"
-description = "Pick the font and the colors for each of wezterm's lanes."
+description = "Pick the colors and the font for each of wezterm's lanes, and the icon set."
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.85"

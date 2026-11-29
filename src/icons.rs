@@ -455,7 +455,9 @@ impl Screen for IconScreen {
                 say(dim(
                     "  Nerd Font glyph: eza cannot be told what everything else",
                 ));
-                say(dim("  gets. In oil every folder gets the one folder icon."));
+                say(dim(
+                    "  gets. In oil it gets the set's plain file or folder.",
+                ));
                 say(String::new());
                 say(dim("  Every icon, in name order (l, then j/k to scroll):"));
                 say(String::new());
