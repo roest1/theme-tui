@@ -18,7 +18,7 @@ use std::time::Duration;
 use tui_core::{nav::Action, width, Flow, Pane, Row, Screen, Tick};
 
 use crate::conf::{self, Conf};
-use crate::lanes::{self, COLOR_LANES, DEFAULT_PALETTE, DEFAULT_SCHEME};
+use crate::lanes::{COLOR_LANES, DEFAULT_PALETTE, DEFAULT_SCHEME};
 use crate::schemes::{self, Palette, Rgb, Scheme};
 
 const SHELL: usize = 0;
@@ -248,14 +248,13 @@ impl ColorScreen {
         Flow::Retarget
     }
 
-    /// What `enter` on `entry` writes, and what to say once it has. `Err` is
-    /// a row that will not be set, with the reason; `Ok(None)` is a row with
-    /// nothing to set.
-    fn pick(&self, entry: Entry) -> Result<Option<(Vec<Change>, String)>, String> {
+    /// What `enter` on `entry` writes, and what to say once it has. `None` is
+    /// a row with nothing to set.
+    fn pick(&self, entry: Entry) -> Option<(Vec<Change>, String)> {
         let now = now(&self.conf);
         let set = |key: String, value: &str| (key, Some(value.to_string()));
-        Ok(Some(match entry {
-            Entry::Gap | Entry::Lane(_) | Entry::Nothing(_) => return Ok(None),
+        Some(match entry {
+            Entry::Gap | Entry::Lane(_) | Entry::Nothing(_) => return None,
             Entry::Palette(p) => {
                 let name = &self.palettes[p].name;
                 (
@@ -272,11 +271,10 @@ impl ColorScreen {
             ),
             Entry::Scheme(lane, s) => {
                 let (lane_name, name) = (COLOR_LANES[lane], &self.scheme_list()[s].name);
-                let mut changes = vec![set(format!("{lane_name}.colors"), name)];
-                if lanes::opaque_only(name) {
-                    changes.push(set(format!("{lane_name}.transparent"), "false"));
-                }
-                (changes, format!("{lane_name} → {name}"))
+                (
+                    vec![set(format!("{lane_name}.colors"), name)],
+                    format!("{lane_name} → {name}"),
+                )
             }
             Entry::Background(SHELL) => {
                 let next = OPACITY
@@ -292,13 +290,8 @@ impl ColorScreen {
                 )
             }
             Entry::Background(lane) => {
-                let (lane_name, scheme) = (COLOR_LANES[lane], now.scheme(lane));
+                let lane_name = COLOR_LANES[lane];
                 let to = !now.transparent(lane);
-                if to && lanes::opaque_only(scheme) {
-                    return Err(format!(
-                        "{scheme} is not offered transparent — it reads badly over the terminal's background"
-                    ));
-                }
                 (
                     vec![set(
                         format!("{lane_name}.transparent"),
@@ -314,7 +307,7 @@ impl ColorScreen {
                     ),
                 )
             }
-        }))
+        })
     }
 
     /// The lane a row belongs to.
@@ -675,8 +668,7 @@ impl Screen for ColorScreen {
             Entry::Scheme(lane, s) => {
                 let scheme = &self.scheme_list()[s];
                 let lane_name = COLOR_LANES[lane];
-                let opaque_only = lanes::opaque_only(&scheme.name);
-                let transparent = now.transparent(lane) && !opaque_only;
+                let transparent = now.transparent(lane);
                 say(format!("\x1b[1m{}\x1b[0m", scheme.name));
                 say(String::new());
                 if truecolor() {
@@ -687,9 +679,7 @@ impl Screen for ColorScreen {
                     say(dim("  (the preview needs a 24-bit color terminal)"));
                 }
                 say(String::new());
-                say(if opaque_only {
-                    "  set with its own background: over the terminal's it reads badly".into()
-                } else if transparent {
+                say(if transparent {
                     format!("  {lane_name} is transparent: the terminal's background shows")
                 } else {
                     match scheme.bg("Normal") {
@@ -731,7 +721,7 @@ impl Screen for ColorScreen {
                 say(dim("  and back round to 100%."));
             }
             Entry::Background(lane) => {
-                let (lane_name, scheme) = (COLOR_LANES[lane], now.scheme(lane));
+                let lane_name = COLOR_LANES[lane];
                 say("\x1b[1mbackground\x1b[0m".into());
                 say(String::new());
                 say(format!(
@@ -743,11 +733,7 @@ impl Screen for ColorScreen {
                     }
                 ));
                 say(String::new());
-                if lanes::opaque_only(scheme) {
-                    say(dim(&format!("  {scheme} is not offered transparent.")));
-                } else {
-                    say(dim(&format!("  enter switches it for {lane_name}.")));
-                }
+                say(dim(&format!("  enter switches it for {lane_name}.")));
             }
         }
         pane
@@ -772,23 +758,20 @@ impl Screen for ColorScreen {
             }
             // Enter alone sets something. `l` only ever opens or moves right.
             (Action::Activate, _) => {
-                match self.pick(entry) {
-                    Ok(None) => return Flow::Continue,
-                    Err(why) => self.status = why,
-                    Ok(Some((changes, said))) => {
-                        let changes: Vec<(&str, Option<&str>)> = changes
-                            .iter()
-                            .map(|(key, value)| (key.as_str(), value.as_deref()))
-                            .collect();
-                        match conf::update(&changes) {
-                            Ok(conf) => {
-                                self.conf = conf;
-                                self.status = said;
-                            }
-                            // Not saved, so not shown as if it were.
-                            Err(e) => self.status = format!("could not write: {e}"),
-                        }
+                let Some((changes, said)) = self.pick(entry) else {
+                    return Flow::Continue;
+                };
+                let changes: Vec<(&str, Option<&str>)> = changes
+                    .iter()
+                    .map(|(key, value)| (key.as_str(), value.as_deref()))
+                    .collect();
+                match conf::update(&changes) {
+                    Ok(conf) => {
+                        self.conf = conf;
+                        self.status = said;
                     }
+                    // Not saved, so not shown as if it were.
+                    Err(e) => self.status = format!("could not write: {e}"),
                 }
                 Flow::Dirty
             }
@@ -830,7 +813,7 @@ mod tests {
     }
 
     fn written(s: &ColorScreen, entry: Entry) -> Vec<(String, Option<String>)> {
-        s.pick(entry).unwrap().unwrap().0
+        s.pick(entry).unwrap().0
     }
 
     fn set(key: &str, value: &str) -> (String, Option<String>) {
@@ -921,28 +904,26 @@ mod tests {
     fn a_row_with_nothing_to_set_writes_nothing() {
         let s = screen("");
         for entry in [Entry::Gap, Entry::Lane(SHELL), Entry::Nothing(UI)] {
-            assert_eq!(s.pick(entry), Ok(None), "{entry:?}");
+            assert_eq!(s.pick(entry), None, "{entry:?}");
         }
     }
 
-    /// "Tried and rejected" in dotfiles' plugin list. The readers allow it;
-    /// the picker is where the taste lives.
+    /// One Dark was the one colorscheme the picker kept opaque, until
+    /// 2026-11-28. A scheme is a pick and its background is another: choosing
+    /// one never writes the other.
     #[test]
-    fn one_dark_is_never_put_over_the_terminals_background() {
+    fn no_colorscheme_decides_its_own_background() {
         let s = screen("nvim.ui.transparent = true\n");
         assert_eq!(
             written(&s, Entry::Scheme(UI, 1)),
-            [
-                set("nvim.ui.colors", "onedark"),
-                set("nvim.ui.transparent", "false")
-            ]
+            [set("nvim.ui.colors", "onedark")],
+            "a transparent lane stays transparent"
         );
         let s = screen("nvim.ui.colors = onedark\nnvim.ui.transparent = false\n");
-        assert!(
-            s.pick(Entry::Background(UI)).is_err(),
-            "not switched to transparent"
+        assert_eq!(
+            written(&s, Entry::Background(UI)),
+            [set("nvim.ui.transparent", "true")]
         );
-        // Already transparent by hand: switching it off is still allowed.
         let s = screen("nvim.ui.colors = onedark\n");
         assert_eq!(
             written(&s, Entry::Background(UI)),

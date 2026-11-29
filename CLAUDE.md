@@ -147,10 +147,12 @@ than the rename and is not the crate's root: it is the terminal's own colors and
   nothing, and `palettes()` skips a name that is not letters, digits, `_` and
   `-`, both as wezterm.lua does. Otherwise the list holds picks that do nothing.
 
-- **One Dark is set opaque, and that is a taste kept here.** dotfiles tried it
-  transparent and rejected it; the readers do not enforce that, on purpose.
-  `lanes::opaque_only` is the whole of it: picking it writes
-  `transparent = false`, and its background row will not switch back.
+- **No colorscheme decides its own background.** One Dark was kept opaque by the
+  picker until 2026-11-28 (`lanes::opaque_only`: "tried transparent and
+  rejected" in dotfiles), and was let go on request. What was rejected was One
+  Dark's text over ROSE PINE's background: a transparent lane shows whatever
+  `shell.colors` paints, so it looks like One Dark only when the shell palette
+  is One Dark too. That is a pairing to choose, not one to forbid.
 
 - **A preview line is cut to the pane by `paint`, to the cell.** Left to the
   pane's own truncation a colored block loses its right edge a line at a time.
