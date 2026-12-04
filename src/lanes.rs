@@ -1,10 +1,13 @@
 //! The four lanes, and what each is set to when nothing has been picked.
 //!
-//! Kept in step with DEFAULT_FONTS in wezterm/wezterm.lua, the default palette
-//! there and DEFAULT in nvim's external/theme.lua by hand. They are spellings
-//! of one fact and nothing holds them together, which is affordable only
-//! because disagreeing is harmless: the readers ignore keys they do not know
-//! and fall back to their own defaults for keys they do not get.
+//! The same defaults are spelled in dotfiles' readers: DEFAULT_FONTS and the
+//! default palette in wezterm/wezterm.lua, DEFAULT_UI and DEFAULT_EDITOR in
+//! nvim's external/theme.lua, and the icon set in all three readers. This
+//! crate stands alone, so it cannot read them from there. dotfiles' CI holds
+//! the colorscheme constants to its own (the step that compares them with the
+//! pinned `tui/theme`); the fonts are still kept in step by hand, which is
+//! affordable because disagreeing is harmless: the readers ignore keys they do
+//! not know and fall back to their own defaults for keys they do not get.
 
 use crate::conf::{self, Conf};
 
@@ -17,8 +20,13 @@ pub const COLOR_LANES: [&str; 3] = ["shell", "nvim.ui", "nvim.editor"];
 /// The terminal's palette when `shell.colors` is not set.
 pub const DEFAULT_PALETTE: &str = "rose-pine";
 
-/// nvim's colorscheme when `nvim.ui.colors` is not set.
-pub const DEFAULT_SCHEME: &str = "rose-pine-moon";
+/// nvim's ui colorscheme when `nvim.ui.colors` is not set.
+pub const DEFAULT_UI_SCHEME: &str = "dracula";
+
+/// nvim's editor colorscheme when neither `nvim.editor.colors` nor
+/// `nvim.ui.colors` is set. A ui scheme that IS set is followed instead, so
+/// one pick still moves both lanes.
+pub const DEFAULT_EDITOR_SCHEME: &str = "onedark";
 
 pub fn covers(lane: &str) -> &'static str {
     match lane {

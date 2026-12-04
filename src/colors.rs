@@ -18,7 +18,7 @@ use std::time::Duration;
 use tui_core::{nav::Action, width, Flow, Pane, Row, Screen, Tick};
 
 use crate::conf::{self, Conf};
-use crate::lanes::{COLOR_LANES, DEFAULT_PALETTE, DEFAULT_SCHEME};
+use crate::lanes::{COLOR_LANES, DEFAULT_EDITOR_SCHEME, DEFAULT_PALETTE, DEFAULT_UI_SCHEME};
 use crate::schemes::{self, Palette, Rgb, Scheme};
 
 const SHELL: usize = 0;
@@ -42,7 +42,9 @@ struct Now {
     opacity: u8,
     ui: String,
     ui_transparent: bool,
-    /// The editor lane has no colorscheme of its own and takes the ui lane's.
+    /// The editor lane has no colorscheme of its own and takes the ui lane's:
+    /// no editor key, and a ui key to follow. With neither, each lane has its
+    /// own default.
     editor_follows: bool,
     editor: String,
     editor_transparent: bool,
@@ -51,20 +53,26 @@ struct Now {
 /// The same rules as wezterm.lua and nvim's external/theme.lua, which is what
 /// makes the screen show what the readers will do and not what was typed:
 /// opacity is a number from 0.3 up to 1, `transparent` is true unless it says
-/// `false`, and an editor key left out follows the ui lane.
+/// `false`, and an editor key left out follows a ui key that is there, or is
+/// the editor's own default when there is none.
 fn now(conf: &Conf) -> Now {
     let get = |key: &str| conf.get(key).map(String::as_str);
     let opacity = get("shell.opacity")
         .and_then(|v| v.parse::<f32>().ok())
         .filter(|v| (0.3..1.0).contains(v))
         .map_or(100, |v| (v * 100.0).round() as u8);
-    let ui = get("nvim.ui.colors").unwrap_or(DEFAULT_SCHEME).to_string();
+    let ui_key = get("nvim.ui.colors");
+    let editor_key = get("nvim.editor.colors");
+    let ui = ui_key.unwrap_or(DEFAULT_UI_SCHEME).to_string();
     let ui_transparent = get("nvim.ui.transparent") != Some("false");
     Now {
         palette: get("shell.colors").unwrap_or(DEFAULT_PALETTE).to_string(),
         opacity,
-        editor_follows: get("nvim.editor.colors").is_none(),
-        editor: get("nvim.editor.colors").unwrap_or(&ui).to_string(),
+        editor_follows: editor_key.is_none() && ui_key.is_some(),
+        editor: editor_key
+            .or(ui_key)
+            .unwrap_or(DEFAULT_EDITOR_SCHEME)
+            .to_string(),
         editor_transparent: get("nvim.editor.transparent").map_or(ui_transparent, |v| v != "false"),
         ui,
         ui_transparent,
@@ -262,8 +270,11 @@ impl ColorScreen {
                     format!("shell → {name}"),
                 )
             }
+            // The editor key out, and the ui scheme in: with no ui key the
+            // editor would go to its own default, not follow.
             Entry::Follow => (
                 vec![
+                    set("nvim.ui.colors".into(), &now.ui),
                     ("nvim.editor.colors".into(), None),
                     ("nvim.editor.transparent".into(), None),
                 ],
@@ -826,17 +837,15 @@ mod tests {
         let empty = now(&merged("", ""));
         assert_eq!(empty.palette, "rose-pine");
         assert_eq!(empty.opacity, 100);
-        assert_eq!(
-            (empty.ui.as_str(), empty.ui_transparent),
-            ("rose-pine-moon", true)
-        );
-        assert!(empty.editor_follows);
+        assert_eq!((empty.ui.as_str(), empty.ui_transparent), ("dracula", true));
+        // Nothing to follow: each lane has its own default.
+        assert!(!empty.editor_follows);
         assert_eq!(
             (empty.editor.as_str(), empty.editor_transparent),
-            ("rose-pine-moon", true)
+            ("onedark", true)
         );
 
-        // An editor key left out follows the ui lane, each on its own.
+        // An editor key left out follows a ui key, each on its own.
         let n = now(&merged(
             "nvim.ui.colors = dracula\nnvim.ui.transparent = false\n",
             "",
@@ -851,6 +860,10 @@ mod tests {
         ));
         assert!(n.editor_follows && n.ui_transparent && !n.editor_transparent);
         assert_eq!(n.summary(EDITOR), "dracula · opaque");
+        let n = now(&merged("nvim.ui.colors = rose-pine-moon\n", ""));
+        assert!(n.editor_follows);
+        assert_eq!(n.editor, "rose-pine-moon");
+        assert_eq!(n.summary(EDITOR), "follows nvim.ui");
 
         // Only `false` is false, and only 0.3 up to 1 is an opacity.
         assert!(now(&merged("nvim.ui.transparent = no\n", "")).ui_transparent);
@@ -885,6 +898,8 @@ mod tests {
         assert_eq!(
             written(&s, Entry::Follow),
             [
+                // The empty file's ui lane, written down so there is one to follow.
+                set("nvim.ui.colors", "dracula"),
                 ("nvim.editor.colors".to_string(), None),
                 ("nvim.editor.transparent".to_string(), None)
             ]

@@ -5,7 +5,7 @@
 - `theme` opens the picker. It has three tabs: Themes (the colors), Fonts and Icons. `theme show` prints what each lane is set to, and `theme reset` goes back to the defaults. Any other argument is refused.
 - Picks are machine-local: they go in `~/.config/dotfiles/theme.conf`, which the [roest1/dotfiles](https://github.com/roest1/dotfiles) WezTerm and nvim configs read. A pick applies at once, in the terminal and in every running nvim. Nothing is installed into the system font path.
 - The last row under a font lane browses Google Fonts. A family is fetched to `~/.cache/dotfiles-fonts` and previewed before you choose it.
-- Icons are Nerd Font glyphs by default, or Material Icon Theme in color where the terminal has that font ([roest1/fonts](https://github.com/roest1/fonts)). The preview is the real characters, drawn by the terminal, so it shows what `ls` will.
+- Icons are Material Icon Theme in color by default, where the terminal has that font ([roest1/fonts](https://github.com/roest1/fonts)), or Nerd Font glyphs. Without the font, Nerd Font is what draws. The preview is the real characters, drawn by the terminal, so it shows what `ls` will.
 - The colors on offer are not listed here. The terminal's themes are the files in `~/.config/wezterm/themes`, and nvim's colorschemes are whatever nvim says it has installed.
 
 Built on [roest1/tui-core](https://github.com/roest1/tui-core). dotfiles pins it as a submodule at `tui/theme` and installs it with `make install tui`. Its `dots` console opens the same picker as a row, so this crate is a library as well as a binary.
