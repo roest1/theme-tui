@@ -608,8 +608,8 @@ impl Screen for FontScreen {
 
         // One image, because the pane holds one: the lane's job in this face,
         // or every face side by side. Checked for here as well as in the
-        // framework, so a terminal without inline images does not pay to
-        // rasterise something it cannot show.
+        // framework, so a terminal without kitty's graphics protocol does not
+        // pay to rasterise something it cannot show.
         let art_rows = rows.saturating_sub(16) as usize;
         if tui_core::image::supported() {
             pane.image = match self.preview {
@@ -621,7 +621,7 @@ impl Screen for FontScreen {
             };
         } else {
             pane.lines.push(
-                "\x1b[38;5;244m  (the contact sheet needs wezterm — metrics only here)\x1b[0m"
+                "\x1b[38;5;244m  (pictures need kitty's graphics protocol — metrics only here)\x1b[0m"
                     .into(),
             );
             pane.lines.push(String::new());
