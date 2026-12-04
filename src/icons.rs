@@ -16,9 +16,10 @@
 //! telescope are handed, and the shell points eza at a theme built from the
 //! same table. This screen writes one key and knows none of that.
 //!
-//! Two sets. Nerd Font is what there has always been and what the file means
-//! by saying nothing. Material Icon Theme is the color one, and nothing about
-//! it is written down here: which code point is which icon, and which file
+//! Two sets. Material Icon Theme, the color one, is what the file means by
+//! saying nothing (since 2026-12-04; Nerd Font was until then), wherever its
+//! font is there. Nerd Font is `icons = nerd`, and what draws where Material
+//! cannot. Nothing about Material is written down here: which code point is which icon, and which file
 //! gets which, is read out of the table that ships beside the font. A code
 //! point only holds for one upstream release (roest1/fonts, mkicons.py).
 
@@ -46,18 +47,21 @@ enum Set {
 /// In the order the rows are drawn.
 const SETS: [Set; 2] = [Set::Nerd, Set::Material];
 
-/// What the file says. `material` is the one value that means anything;
-/// every other, and no key at all, is the default.
-fn now(conf: &Conf) -> Set {
+/// What will draw, by the readers' rule. `nerd` is the one value that means
+/// anything; every other, and no key at all, is the default, Material, where
+/// its font and table are there (`have`). Where they are not, the readers draw
+/// Nerd Font glyphs whatever the file says, and so does this.
+fn now(conf: &Conf, have: bool) -> Set {
     match conf.get(KEY).map(String::as_str) {
-        Some("material") => Set::Material,
+        Some("nerd") => Set::Nerd,
+        _ if have => Set::Material,
         _ => Set::Nerd,
     }
 }
 
 /// The set in force, for `theme show`.
 pub fn summary(conf: &Conf) -> &'static str {
-    match now(conf) {
+    match now(conf, Material::load_from(&fonts::config_font_dir()).is_ok()) {
         Set::Nerd => "nerd font",
         Set::Material => "material",
     }
@@ -204,13 +208,13 @@ impl IconScreen {
     /// What `enter` on `set` writes to the key (`None` takes it out), and
     /// what to say once it has. `Err` is a set that will not be picked.
     ///
-    /// The default is the key LEFT OUT, never `icons = nerd`: a file that
+    /// The default is the key LEFT OUT, never `icons = material`: a file that
     /// says nothing is how every machine starts, and one spelling of that is
     /// enough.
     fn pick(&self, set: Set) -> Result<(Option<&'static str>, String), String> {
         match (set, &self.material) {
-            (Set::Nerd, _) => Ok((None, "icons \u{2192} nerd font".into())),
-            (Set::Material, Ok(_)) => Ok((Some("material"), "icons \u{2192} material".into())),
+            (Set::Nerd, _) => Ok((Some("nerd"), "icons \u{2192} nerd font".into())),
+            (Set::Material, Ok(_)) => Ok((None, "icons \u{2192} material".into())),
             // Its characters are private-use: with no font they are boxes.
             (Set::Material, Err(why)) => Err(format!("material is not installed: {why}")),
         }
@@ -333,15 +337,13 @@ impl Screen for IconScreen {
     }
 
     fn rows(&mut self) -> Vec<Row> {
-        let now = now(&self.conf);
+        let now = now(&self.conf, self.material.is_ok());
         SETS.iter()
             .map(|set| {
                 let row = match (set, &self.material) {
-                    (Set::Nerd, _) => {
-                        Row::leaf(format!("{:<11}", "nerd font")).detail("one color · the default")
-                    }
+                    (Set::Nerd, _) => Row::leaf(format!("{:<11}", "nerd font")).detail("one color"),
                     (Set::Material, Ok(m)) => Row::leaf(format!("{:<11}", "material"))
-                        .detail(format!("color · {} icons", m.icons.len())),
+                        .detail(format!("color · {} icons · the default", m.icons.len())),
                     (Set::Material, Err(_)) => {
                         Row::leaf(format!("{:<11}", "material")).detail("not installed")
                     }
@@ -378,13 +380,15 @@ impl Screen for IconScreen {
             (Set::Nerd, _) => {
                 say(bold("Nerd Font"));
                 say(dim(
-                    "The default: what `ls` and nvim draw when the file says",
+                    "What `ls` and nvim draw where Material cannot be: outside",
                 ));
-                say(dim("nothing. One color: a glyph takes the color of the"));
+                say(dim("WezTerm, or with its font missing. One color: a glyph"));
                 say(dim(
-                    "name beside it. `ls` (eza) and nvim each carry their own",
+                    "takes the color of the name beside it. `ls` (eza) and nvim",
                 ));
-                say(dim("list of which file gets which glyph."));
+                say(dim(
+                    "each carry their own list of which file gets which glyph.",
+                ));
                 say(String::new());
                 for line in listing(|_, _, eza| eza, NERD_GAP, wide) {
                     say(line);
@@ -428,6 +432,7 @@ impl Screen for IconScreen {
                 say(dim(
                     "draws. Which file gets which icon is upstream's own list.",
                 ));
+                say(dim("The default, in WezTerm with the font there."));
                 say(String::new());
                 if !self.wezterm {
                     say("  This terminal is not WezTerm. These are private-use".into());
@@ -570,22 +575,26 @@ mod tests {
     #[test]
     fn the_file_saying_nothing_is_the_default() {
         for (file, set) in [
-            ("", Set::Nerd),
+            ("", Set::Material),
             ("icons = material\n", Set::Material),
             ("icons = nerd\n", Set::Nerd),
-            ("icons = Material\n", Set::Nerd),
-            ("icons = something-later\n", Set::Nerd),
+            ("icons = Nerd\n", Set::Material),
+            ("icons = something-later\n", Set::Material),
         ] {
-            assert_eq!(now(&merged(file, "")), set, "{file:?}");
+            assert_eq!(now(&merged(file, ""), true), set, "{file:?}");
         }
-        assert_eq!(summary(&merged("icons = material\n", "")), "material");
+        // Whatever the file says, nothing draws Material without its font.
+        for file in ["", "icons = material\n", "icons = nerd\n"] {
+            assert_eq!(now(&merged(file, ""), false), Set::Nerd, "{file:?}");
+        }
+        assert_eq!(summary(&merged("icons = nerd\n", "")), "nerd font");
     }
 
     #[test]
     fn a_pick_is_one_key_and_the_default_is_no_key() {
         let s = IconScreen::with(merged("", ""), Ok(material()), true);
-        assert_eq!(s.pick(Set::Material).unwrap().0, Some("material"));
-        assert_eq!(s.pick(Set::Nerd).unwrap().0, None);
+        assert_eq!(s.pick(Set::Material).unwrap().0, None);
+        assert_eq!(s.pick(Set::Nerd).unwrap().0, Some("nerd"));
     }
 
     /// Its characters are boxes without the font, so it is not set blind.
@@ -593,7 +602,7 @@ mod tests {
     fn material_is_not_picked_where_its_font_is_not() {
         let s = IconScreen::with(merged("", ""), Err("the font is not there".into()), true);
         assert!(s.pick(Set::Material).is_err());
-        assert!(s.pick(Set::Nerd).is_ok(), "the default is always there");
+        assert!(s.pick(Set::Nerd).is_ok(), "nerd font is always there");
     }
 
     #[test]

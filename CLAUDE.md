@@ -141,7 +141,14 @@ than the rename and is not the crate's root: it is the terminal's own colors and
 - **The colors screen reads the file the way the readers do.** `colors::now` is
   the same rules as wezterm.lua and nvim's `theme.lua`: only `false` is not
   transparent, an opacity outside 0.3 to 1 is opaque, an editor key left out
-  follows the ui lane. The screen says what will happen, not what was typed.
+  follows a ui key that is there and is onedark when there is none. The screen
+  says what will happen, not what was typed.
+
+- **The defaults are rose-pine (shell), dracula (nvim.ui), onedark
+  (nvim.editor) and Material icons**, since 2026-12-04, in `lanes.rs` and
+  `icons::now`. dotfiles' readers spell the same, and its CI compares them with
+  the commit it pins. With no ui key there is nothing to follow, so "same as
+  nvim.ui" writes the ui lane's scheme as well as taking the editor's out.
 
 - **A theme wezterm would refuse is not offered.** `Palette::parse` is whole or
   nothing, and `palettes()` skips a name that is not letters, digits, `_` and
@@ -182,8 +189,12 @@ than the rename and is not the crate's root: it is the terminal's own colors and
   to decide anything.
 
 - **`icons` has one value that means anything, and the default is no key.**
-  `material`, or the key left out. Never `icons = nerd`: a file that says
-  nothing is how every machine starts, and one spelling of that is enough.
+  `nerd`, or the key left out, which is Material. Never `icons = material`: a
+  file that says nothing is how every machine starts, and one spelling of that
+  is enough. (Until 2026-12-04 the default was Nerd Font and the value was
+  `material`, so older files say `icons = material`; it still reads as
+  Material.) Where Material's font is missing, every reader draws Nerd Font
+  glyphs whatever the file says, and the screen says so.
 
 - **Material is not set where its font is not.** The pick is refused when
   `MaterialIconTheme.ttf` or its table is missing from wezterm's fonts
