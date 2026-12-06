@@ -1,0 +1,21 @@
+# The three tabs, and a theme and a font with its specimen in the pane. `ggk`
+# climbs to the tab strip and `j` drops back into the list.
+size 140 40
+run theme
+wait Themes
+shot 01-themes
+keys l
+keys j
+shot 02-theme-preview
+
+keys ggkl
+wait nvim.editor
+keys j
+shot 03-fonts
+keys l
+keys j
+shot 04-font-specimen
+
+keys ggkl
+keys j
+shot 05-icons
