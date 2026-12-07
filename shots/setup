@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# What theme reads, copied into the screenshots' own HOME so that nothing a
+# scene presses can change the real one. tui-core's shots/run calls this.
+set -euo pipefail
+
+mkdir -p "$HOME/.local/share/fonts" "$HOME/.config/wezterm" "$HOME/.config/dotfiles"
+real=${SHOTS_REAL_HOME:?}
+for family in 0xProto JetBrainsMono; do
+	[ ! -d "$real/.local/share/fonts/$family" ] || cp -rL "$real/.local/share/fonts/$family" "$HOME/.local/share/fonts/"
+done
+[ ! -d "$real/.config/wezterm/themes" ] || cp -rL "$real/.config/wezterm/themes" "$HOME/.config/wezterm/"

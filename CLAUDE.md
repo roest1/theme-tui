@@ -26,6 +26,9 @@ than the rename and is not the crate's root: it is the terminal's own colors and
   glyph-distinctness), `fetch` (the prefetching cache behind the browse
   screen), `browse` (the Google-fonts screen), `show` (`theme show` — the lane
   report and the carrier), `main` (argument handling and nothing else).
+- `shots/` — what tui-core's `shots/run` takes pictures of: `*.scene` are the screens, and
+  `setup` copies the fonts and themes into a HOME of their own, so a scene cannot change the
+  real ones.
 
 ## Things not to undo
 
