@@ -1,9 +1,7 @@
 //! The picker screen — the tree of lanes, and what each one is set to.
 //!
 //! The tree is the four lanes; opening one lists the installed families under
-//! it with a fit verdict, and Enter sets it. That shape is not decoration: it
-//! is the same tree `dots` needs, exercised on a screen small enough to get
-//! right, so the model is proven before the bigger screen leans on it.
+//! it with a fit verdict, and Enter sets it.
 //!
 //! Why a lane has a VERDICT rather than a score: a font is not good or bad on
 //! its own, it is good or bad AT A JOB. The same family is the right pick for
@@ -709,7 +707,7 @@ impl Screen for FontScreen {
             }
             // Screen-local keys arrive as Action::Key rather than being added to
             // the shared table in tui_core::nav, so a key added here can never
-            // change what it means in github or the dots console.
+            // change what it means in github.
             (Action::Key('p'), _) => {
                 self.preview = match self.preview {
                     Preview::Sheet => Preview::Specimen,

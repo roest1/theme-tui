@@ -1,16 +1,9 @@
 //! `theme` — pick the colors and the font for each of wezterm's lanes, and the
 //! icon set.
 //!
-//! A LIBRARY as well as a binary, and the library half is the point. `tui-core`
-//! takes a `Box<dyn Screen>` from anywhere, so a screen is reusable across
-//! binaries: `theme` runs the picker as its root, and the `dots` console pushes
-//! this same `FontScreen` as a row in its tree. One implementation, two
-//! doors — the alternative was a second font screen inside the console, which
-//! is how the two would drift.
-//!
-//! This does NOT make the binaries modes of one program. `theme` still starts in
-//! ~1ms and links only what a picker needs; the console is a separate binary
-//! that happens to depend on this one. See CLAUDE.md.
+//! A library plus a thin binary. dotfiles' `dots` console pushed these screens
+//! too, until it was deleted on 2026-12-15; what the split still buys is that
+//! everything but argument handling can be tested.
 
 pub mod browse;
 pub mod colors;
@@ -37,8 +30,8 @@ pub use picker::{specimen, FontScreen, Preview};
 /// the icons the whole terminal draws.
 ///
 /// Tabs and not one tree, because they are siblings: the same terminal, asked
-/// a different question. This is what `theme` runs and what `dots` pushes, so
-/// another thing to set is a tab added here and nowhere else.
+/// a different question. This is what `theme` runs, so another
+/// thing to set is a tab added here and nowhere else.
 ///
 /// Themes first: it is the tab the command is named for, and the one that
 /// opens. It is called Themes on screen and `colors` everywhere else (the
