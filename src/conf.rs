@@ -17,11 +17,15 @@
 //! Two screens write it, the fonts and the colors, each holding only its own
 //! picks. So a write is never "this is the file now": it reads the file, sets
 //! what changed and writes the result. See [`update`].
+//!
+//! People write in it too, and so does dotfiles, which lists the keys nobody has
+//! set on lines that start with `##`. So a write changes the lines of the keys
+//! it sets and leaves every other line where it is. See [`edited`].
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::fonts;
 use crate::lanes::LANES;
@@ -111,8 +115,8 @@ pub fn load() -> Conf {
     )
 }
 
-/// The file's text for `conf`.
-pub fn render(conf: &Conf) -> String {
+/// The file's text for `conf`, when there is no file yet.
+fn render(conf: &Conf) -> String {
     let mut body = String::from(
         "# Written by `theme`. Machine-local: not in git, not linked, not in\n\
          # deps.conf — same footing as ~/.bash_local.\n\
@@ -128,6 +132,37 @@ pub fn render(conf: &Conf) -> String {
         .map(|(key, value)| (key.as_str(), value.as_str()));
     for (key, value) in known.chain(other) {
         body.push_str(&format!("{key} = {value}\n"));
+    }
+    body
+}
+
+/// `text` with its keys set to `conf` and everything else in it kept.
+///
+/// A key `conf` does not have loses its line, and so does a second line for one
+/// key: the readers take the last, which is the value `conf` holds. A `##` line
+/// that shows the default of a key that is set goes too, or the file would say
+/// two things about it.
+fn edited(text: &str, conf: &Conf) -> String {
+    let mut left = conf.clone();
+    let mut body = String::new();
+    for line in text.lines() {
+        if let Some((key, _)) = parse(line).first() {
+            if let Some(value) = left.remove(key) {
+                body.push_str(&format!("{key} = {value}\n"));
+            }
+            continue;
+        }
+        let listed = line.trim_start().strip_prefix("##").map(parse);
+        if listed.is_some_and(|l| l.first().is_some_and(|(key, _)| conf.contains_key(key))) {
+            continue;
+        }
+        body.push_str(line);
+        body.push('\n');
+    }
+    // Keys with no line yet go at the end, in the order `render` gives them.
+    for line in render(&left).lines().filter(|l| !l.starts_with('#')) {
+        body.push_str(line);
+        body.push('\n');
     }
     body
 }
@@ -160,9 +195,43 @@ pub fn update(changes: &[(&str, Option<&str>)]) -> io::Result<Conf> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
-    fs::write(path, render(&conf))?;
+    let text = match fs::read_to_string(&path) {
+        Ok(text) => edited(&text, &conf),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => render(&conf),
+        // Unreadable is not empty: writing over it would lose what it holds.
+        Err(e) => return Err(e),
+    };
+    write_whole(&path, &text)?;
     let _ = fs::remove_file(old_fonts_path());
     Ok(conf)
+}
+
+/// Put `text` in `path`, in place, with a copy beside it until all of it is in.
+///
+/// In place means emptied first, so a disk that fills up right then would take
+/// every pick with it. The copy in `theme.conf.new` is written before that: if
+/// it does not fit, the file is never touched. One that is already there is from
+/// a write that broke off, and may be the only whole copy, so it is not written
+/// over. dotfiles' lib/machine.sh writes this file by the same rule.
+fn write_whole(path: &Path, text: &str) -> io::Result<()> {
+    let mut copy = path.as_os_str().to_owned();
+    copy.push(".new");
+    let copy = PathBuf::from(copy);
+    if copy.exists() {
+        return Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            format!(
+                "{} is left from a write that broke off; keep the better of the two, then delete it",
+                copy.display()
+            ),
+        ));
+    }
+    if let Err(e) = fs::write(&copy, text) {
+        let _ = fs::remove_file(&copy);
+        return Err(e);
+    }
+    fs::write(path, text)?;
+    fs::remove_file(&copy)
 }
 
 /// Back to what the readers ship: no file, in either spelling.
@@ -173,7 +242,8 @@ pub fn reset() {
 
 #[cfg(test)]
 mod tests {
-    use super::{merged, parse, render};
+    use super::{edited, merged, parse, render, write_whole};
+    use std::fs;
 
     fn pairs(text: &str) -> Vec<(String, String)> {
         parse(text)
@@ -249,5 +319,62 @@ mod tests {
             ]
         );
         assert_eq!(merged(&text, ""), conf, "and it reads back as written");
+    }
+
+    /// dotfiles lists the unset keys on `##` lines, and people leave notes.
+    #[test]
+    fn a_pick_changes_its_own_line_and_keeps_the_rest() {
+        let text = "## dotfiles' header\n\
+                    ##   shell.colors = rose-pine\n\
+                    ##   icons = material\n\
+                    \n\
+                    # tried Hack, too wide\n\
+                    claude.font = Hack\n\
+                    shell.font = Iosevka\n\
+                    cursor.shape = bar\n";
+        let mut conf = merged(text, "");
+        conf.insert("claude.font".into(), "Fira Code".into());
+        conf.insert("shell.colors".into(), "dracula".into());
+        conf.remove("shell.font");
+        assert_eq!(
+            edited(text, &conf),
+            "## dotfiles' header\n\
+             ##   icons = material\n\
+             \n\
+             # tried Hack, too wide\n\
+             claude.font = Fira Code\n\
+             cursor.shape = bar\n\
+             shell.colors = dracula\n"
+        );
+    }
+
+    /// The readers take the last line of a key, and the bare spelling moves.
+    #[test]
+    fn a_write_leaves_one_line_for_each_key() {
+        let text = "shell.font = Hack\nnvim.ui = dracula\nshell.font = Iosevka\n";
+        let conf = merged(text, "");
+        assert_eq!(
+            edited(text, &conf),
+            "shell.font = Iosevka\nnvim.ui.colors = dracula\n"
+        );
+    }
+
+    /// A write that cannot finish must leave the picks somewhere.
+    #[test]
+    fn a_write_never_leaves_the_picks_in_neither_file() {
+        let dir = std::env::temp_dir().join("theme-conf-write");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("scratch dir");
+        let (path, copy) = (dir.join("theme.conf"), dir.join("theme.conf.new"));
+        let read = |p| fs::read_to_string(p).expect("read");
+
+        write_whole(&path, "icons = nerd\n").expect("write");
+        assert_eq!(read(&path), "icons = nerd\n");
+        assert!(!copy.exists(), "the copy goes once the file is whole");
+
+        fs::write(&copy, "from a write that broke off\n").expect("seed");
+        assert!(write_whole(&path, "icons = material\n").is_err());
+        assert_eq!(read(&path), "icons = nerd\n");
+        assert_eq!(read(&copy), "from a write that broke off\n");
     }
 }

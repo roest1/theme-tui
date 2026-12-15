@@ -3,9 +3,8 @@
 `theme`: pick the colors and the font for each of wezterm's lanes, and the icon set, from
 one place (roest1/dotfiles#112, #149). Built on
 [roest1/tui-core](https://github.com/roest1/tui-core) and pinned in
-[roest1/dotfiles](https://github.com/roest1/dotfiles) as a submodule at `tui/theme`, where
-`dots` pushes `theme::screen()` onto its own stack, so this crate's lib is a contract, not
-just a binary. Split out of dotfiles on 2026-11-23 with its history. The entries below moved
+[roest1/dotfiles](https://github.com/roest1/dotfiles) as a submodule at `tui/theme`.
+Split out of dotfiles on 2026-11-23 with its history. The entries below moved
 from dotfiles' `tui/CLAUDE.md` as they were; trim them here.
 
 The command and the crate were `font` until 2026-11-24, when it had been setting colors for
@@ -118,7 +117,9 @@ than the rename and is not the crate's root: it is the terminal's own colors and
   file and each holds only its own picks, so neither may write "the file as I
   know it". It is also what keeps a key this program does not know: a reader can
   gain a key before the picker learns to set it, and a pick must not delete it.
-  `a_key_nobody_here_knows_is_written_back` holds that.
+  `a_key_nobody_here_knows_is_written_back` holds that. The same goes for lines
+  that are not keys (`conf::edited`): dotfiles lists the unset keys on `##` lines
+  and people leave notes, and until 2026-12 every pick erased both.
 
 - **`conf::parse` takes exactly the lines the Lua readers take.** Their pattern
   is in its doc comment. A line this accepted and they skipped would be a pick
@@ -168,9 +169,8 @@ than the rename and is not the crate's root: it is the terminal's own colors and
   pane's own truncation a colored block loses its right edge a line at a time.
 
 - **Themes, Fonts and Icons are tabs (`screen()`), not one tree.** They are
-  siblings: the same terminal asked a different question. `dots` pushes the
-  same host, so another thing to set is a tab added in `lib.rs` and nowhere
-  else.
+  siblings: the same terminal asked a different question. Another
+  thing to set is a tab added in `lib.rs` and nowhere else.
 
 - **The first tab is called Themes, and is `colors` everywhere else.** Riley's
   word for the tab, and its place: first, since it is what the command is

@@ -1,8 +1,6 @@
 //! The `theme` binary — a thin entry point.
 //!
-//! Everything of substance is in the library beside this, so the `dots`
-//! console can push the same screens rather than growing its own copy. What is
-//! left here is argument handling and the one process-level concern below.
+//! Everything of substance is in the library beside this. What is left here is argument handling and the one process-level concern below.
 
 use theme::{conf, show};
 use tui_core::app;
