@@ -5,7 +5,7 @@
 //! nvim's external/theme.lua, and the icon set in all three readers. This
 //! crate stands alone, so it cannot read them from there. dotfiles' CI holds
 //! the colorscheme constants to its own (the step that compares them with the
-//! pinned `tui/theme`); the fonts are still kept in step by hand, which is
+//! pinned `theme/tui`); the fonts are still kept in step by hand, which is
 //! affordable because disagreeing is harmless: the readers ignore keys they do
 //! not know and fall back to their own defaults for keys they do not get.
 
