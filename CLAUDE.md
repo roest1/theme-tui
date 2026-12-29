@@ -3,7 +3,7 @@
 `theme`: pick the colors and the font for each of wezterm's lanes, and the icon set, from
 one place (roest1/dotfiles#112, #149). Built on
 [roest1/tui-core](https://github.com/roest1/tui-core) and pinned in
-[roest1/dotfiles](https://github.com/roest1/dotfiles) as a submodule at `tui/theme`.
+[roest1/dotfiles](https://github.com/roest1/dotfiles) as a submodule at `theme/tui`.
 Split out of dotfiles on 2026-11-23 with its history. The entries below moved
 from dotfiles' `tui/CLAUDE.md` as they were; trim them here.
 

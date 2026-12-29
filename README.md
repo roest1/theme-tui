@@ -8,7 +8,7 @@
 - Icons are Material Icon Theme in color by default, where the terminal has that font ([roest1/fonts](https://github.com/roest1/fonts)), or Nerd Font glyphs. Without the font, Nerd Font is what draws. The preview is the real characters, drawn by the terminal, so it shows what `ls` will.
 - The colors on offer are not listed here. The terminal's themes are the files in `~/.config/wezterm/themes`, and nvim's colorschemes are whatever nvim says it has installed.
 
-Built on [roest1/tui-core](https://github.com/roest1/tui-core). dotfiles pins it as a submodule at `tui/theme` and installs it with `make install tui`.
+Built on [roest1/tui-core](https://github.com/roest1/tui-core). dotfiles pins it as a submodule at `theme/tui` and installs it with `make install theme`.
 
 ## Install
 
