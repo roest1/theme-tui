@@ -23,7 +23,10 @@ fn main() -> std::io::Result<()> {
             std::process::exit(show::run());
         }
         Some("reset") => {
-            conf::reset();
+            if let Err(e) = conf::reset() {
+                eprintln!("theme: could not reset: {e}");
+                std::process::exit(1);
+            }
             println!("Themes, fonts and icons reset to the defaults wezterm.lua and nvim ship");
         }
         Some("-h" | "--help") => {

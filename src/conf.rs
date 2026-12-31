@@ -226,6 +226,12 @@ fn write_whole(path: &Path, text: &str) -> io::Result<()> {
             ),
         ));
     }
+    // Asked before the copy is made. Found out after, a read-only file would
+    // leave a copy behind, and that would refuse every later write as well.
+    match fs::OpenOptions::new().write(true).open(path) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
     if let Err(e) = fs::write(&copy, text) {
         let _ = fs::remove_file(&copy);
         return Err(e);
@@ -234,10 +240,29 @@ fn write_whole(path: &Path, text: &str) -> io::Result<()> {
     fs::remove_file(&copy)
 }
 
-/// Back to what the readers ship: no file, in either spelling.
-pub fn reset() {
-    let _ = fs::remove_file(path());
-    let _ = fs::remove_file(old_fonts_path());
+/// Back to what the readers ship: every key this program sets taken out, in
+/// either spelling. Everything else in the file stays, as it does for a pick.
+///
+/// Not by removing the file. wezterm watches the file itself, so with it gone
+/// the next pick makes one that nothing watches, and does not repaint.
+pub fn reset() -> io::Result<()> {
+    let path = path();
+    match fs::read(&path) {
+        Ok(bytes) => {
+            // Lossy, so that a file with a bad byte in it, which no pick will
+            // write to, can still be reset.
+            let text = String::from_utf8_lossy(&bytes);
+            let mut conf = merged(&text, "");
+            conf.retain(|key, _| !KEYS.contains(&key.as_str()));
+            write_whole(&path, &edited(&text, &conf))?;
+        }
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    match fs::remove_file(old_fonts_path()) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
 }
 
 #[cfg(test)]

@@ -124,6 +124,10 @@ than the rename and is not the crate's root: it is the terminal's own colors and
   lanes from what it read when it opened, which pinned the ones nobody had
   picked and undid a change made elsewhere since (`tests/font_pick.rs`).
 
+- **`theme reset` takes the keys out and leaves the file.** Removing it left
+  wezterm watching nothing: it watches the file itself, so the next pick made
+  one it never heard about and did not repaint. It took people's notes too.
+
 - **`conf::parse` takes exactly the lines the Lua readers take.** Their pattern
   is in its doc comment. A line this accepted and they skipped would be a pick
   that is written, shown as set, and never applied.
