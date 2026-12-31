@@ -71,18 +71,10 @@ pub fn read() -> Vec<(String, String)> {
     fonts_of(&conf::load())
 }
 
-/// Write the four fonts, and leave everything else in the file as it is.
-pub fn write(state: &[(String, String)]) -> std::io::Result<()> {
-    let keys: Vec<String> = state
-        .iter()
-        .map(|(lane, _)| format!("{lane}.font"))
-        .collect();
-    let changes: Vec<(&str, Option<&str>)> = keys
-        .iter()
-        .zip(state)
-        .map(|(key, (_, family))| (key.as_str(), Some(family.as_str())))
-        .collect();
-    conf::update(&changes).map(|_| ())
+/// Set one lane's font and leave everything else in the file as it is, the
+/// other lanes included: a lane written at its default would stop following it.
+pub fn set(lane: &str, family: &str) -> std::io::Result<Conf> {
+    conf::update(&[(&format!("{lane}.font"), Some(family))])
 }
 
 #[cfg(test)]

@@ -120,6 +120,9 @@ than the rename and is not the crate's root: it is the terminal's own colors and
   `a_key_nobody_here_knows_is_written_back` holds that. The same goes for lines
   that are not keys (`conf::edited`): dotfiles lists the unset keys on `##` lines
   and people leave notes, and until 2026-12 every pick erased both.
+  A pick sets the keys it is about and no others. `FontScreen` wrote all four
+  lanes from what it read when it opened, which pinned the ones nobody had
+  picked and undid a change made elsewhere since (`tests/font_pick.rs`).
 
 - **`conf::parse` takes exactly the lines the Lua readers take.** Their pattern
   is in its doc comment. A line this accepted and they skipped would be a pick
