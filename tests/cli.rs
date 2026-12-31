@@ -25,6 +25,31 @@ fn an_argument_that_is_not_a_command_is_refused() {
     }
 }
 
+/// `theme reset icons` used to reset everything: the second word was not read.
+#[test]
+fn a_command_with_something_after_it_is_refused() {
+    let home = std::env::temp_dir().join(format!("theme-extra-{}", std::process::id()));
+    let conf = home.join("dotfiles/theme.conf");
+    let picks = "shell.font = Iosevka\nicons = nerd\n";
+    std::fs::create_dir_all(conf.parent().unwrap()).expect("scratch dir");
+    std::fs::write(&conf, picks).expect("seed");
+    for args in [["reset", "icons"], ["reset", "--help"], ["show", "shell"]] {
+        let out = Command::new(env!("CARGO_BIN_EXE_theme"))
+            .args(args)
+            .env("HOME", &home)
+            .env("XDG_CONFIG_HOME", &home)
+            .output()
+            .expect("the theme binary runs");
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
+        assert!(out.stdout.is_empty(), "{args:?} did something");
+        let said = String::from_utf8_lossy(&out.stderr);
+        assert!(said.contains(args[1]), "{args:?} is not named in: {said}");
+        let now = std::fs::read_to_string(&conf).ok();
+        assert_eq!(now.as_deref(), Some(picks), "{args:?}");
+    }
+    let _ = std::fs::remove_dir_all(&home);
+}
+
 #[test]
 fn help_is_still_a_command() {
     for arg in ["-h", "--help"] {
