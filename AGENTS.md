@@ -120,6 +120,13 @@ than the rename and is not the crate's root: it is the terminal's own colors and
   `a_key_nobody_here_knows_is_written_back` holds that. The same goes for lines
   that are not keys (`conf::edited`): dotfiles lists the unset keys on `##` lines
   and people leave notes, and until 2026-12 every pick erased both.
+  A pick sets the keys it is about and no others. `FontScreen` wrote all four
+  lanes from what it read when it opened, which pinned the ones nobody had
+  picked and undid a change made elsewhere since (`tests/font_pick.rs`).
+
+- **`theme reset` takes the keys out and leaves the file.** Removing it left
+  wezterm watching nothing: it watches the file itself, so the next pick made
+  one it never heard about and did not repaint. It took people's notes too.
 
 - **`conf::parse` takes exactly the lines the Lua readers take.** Their pattern
   is in its doc comment. A line this accepted and they skipped would be a pick
@@ -233,6 +240,8 @@ man page to discover something that could have been a row.
 2026-11-28: the tabs are one `k` away, and a second way to reach them is a
 second thing to document and keep working. Until then any unknown argument
 opened the picker, so `theme fonts` looked understood and landed on Themes.
+The same goes for a word after a command: `theme reset icons` was a reset of
+everything.
 
 `app` keeps a screen STACK for this. `Flow::Push` opens one on top, `q` pops
 below the root and quits at it, and each frame carries its own cursor, scroll

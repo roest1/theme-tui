@@ -694,14 +694,16 @@ impl Screen for FontScreen {
             }
             (Action::Activate, Entry::Font(i, f)) => {
                 let family = self.families[f].clone();
-                let was = std::mem::replace(&mut self.state[i].1, family.clone());
-                match lanes::write(&self.state) {
-                    Ok(()) => self.status = format!("{} → {family}", LANES[i]),
-                    Err(e) => {
-                        // Not saved, so not shown as if it were.
-                        self.state[i].1 = was;
-                        self.status = format!("could not write: {e}");
+                match lanes::set(LANES[i], &family) {
+                    // All four lanes as the file has them now, not only this
+                    // one: another window may have set the others since.
+                    Ok(conf) => {
+                        self.state = lanes::fonts_of(&conf);
+                        self.measure();
+                        self.status = format!("{} → {family}", LANES[i]);
                     }
+                    // Not saved, so not shown as if it were.
+                    Err(e) => self.status = format!("could not write: {e}"),
                 }
                 Flow::Dirty
             }

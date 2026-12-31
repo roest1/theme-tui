@@ -15,7 +15,17 @@ fn main() -> std::io::Result<()> {
         libc::signal(libc::SIGPIPE, libc::SIG_DFL);
     }
 
-    match std::env::args().nth(1).as_deref() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut words = args.iter().map(String::as_str);
+    let (command, extra) = (words.next(), words.next());
+    // Refused before anything runs: `theme reset icons` reads as a reset of the
+    // icons, and doing the whole reset instead cannot be undone.
+    if let (Some(known @ ("show" | "reset" | "-h" | "--help")), Some(extra)) = (command, extra) {
+        eprintln!("theme: {known} takes nothing after it: {extra}");
+        std::process::exit(2);
+    }
+
+    match command {
         Some("show") => {
             // Exits non-zero when a lane names a family this machine does not
             // have. status_fonts (lib/status.sh) counts drift on that and on
@@ -23,7 +33,10 @@ fn main() -> std::io::Result<()> {
             std::process::exit(show::run());
         }
         Some("reset") => {
-            conf::reset();
+            if let Err(e) = conf::reset() {
+                eprintln!("theme: could not reset: {e}");
+                std::process::exit(1);
+            }
             println!("Themes, fonts and icons reset to the defaults wezterm.lua and nvim ship");
         }
         Some("-h" | "--help") => {
